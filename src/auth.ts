@@ -16,9 +16,10 @@ function isPatAllowedHost(hostname: string): boolean {
   return patAllowedHosts.has(normalizedHostname) || normalizedHostname.endsWith(".visualstudio.com");
 }
 
-function installPatFetchInterceptor(basicValue: string): void {
+function installPatFetchInterceptor(basicValue: string, trustedOrigins: string[] = []): void {
   const originalFetch = globalThis.fetch;
   const patBearerValue = `Bearer ${basicValue}`;
+  const additionalTrustedOrigins = new Set(trustedOrigins.map((origin) => new URL(origin).origin.toLowerCase()));
 
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
@@ -27,7 +28,8 @@ function installPatFetchInterceptor(basicValue: string): void {
     }
 
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
-    if (requestUrl.protocol !== "https:" || !isPatAllowedHost(requestUrl.hostname)) {
+    const requestOrigin = requestUrl.origin.toLowerCase();
+    if (requestUrl.protocol !== "https:" || (!isPatAllowedHost(requestUrl.hostname) && !additionalTrustedOrigins.has(requestOrigin))) {
       throw new Error(`Refusing to send a Personal Access Token to untrusted destination '${requestUrl.origin}'`);
     }
 

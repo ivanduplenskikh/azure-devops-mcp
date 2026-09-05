@@ -33,6 +33,7 @@ describe("search tools content spotlighting", () => {
     tokenProvider = jest.fn().mockResolvedValue("fake-token");
     mockGitApi = { getItem: jest.fn() };
     connectionProvider = jest.fn().mockResolvedValue({
+      serverUrl: "https://dev.azure.com/test-org",
       getGitApi: jest.fn().mockResolvedValue(mockGitApi),
     });
     userAgentProvider = () => "Jest";

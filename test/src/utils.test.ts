@@ -2,7 +2,19 @@
 // Licensed under the MIT License.
 
 import { AlertType, AlertValidityStatus, Confidence, Severity, State } from "azure-devops-node-api/interfaces/AlertInterfaces";
-import { createEnumMapping, encodeFormattedValue, extractAdoStreamError, getCliArgs, getEnumKeys, getOrgFromUrl, mapStringArrayToEnum, mapStringToEnum, safeEnumConvert } from "../../src/utils";
+import {
+  createEnumMapping,
+  encodeFormattedValue,
+  extractAdoStreamError,
+  getAzureDevOpsSearchApiUrl,
+  getAzureDevOpsServerUrl,
+  getCliArgs,
+  getEnumKeys,
+  getOrgFromUrl,
+  mapStringArrayToEnum,
+  mapStringToEnum,
+  safeEnumConvert,
+} from "../../src/utils";
 
 describe("utils", () => {
   describe("getCliArgs", () => {
@@ -37,6 +49,40 @@ describe("utils", () => {
       } finally {
         process.argv = originalArgv;
       }
+    });
+  });
+
+  describe("getAzureDevOpsServerUrl", () => {
+    it("builds the hosted organization URL when no custom server URL is provided", () => {
+      expect(getAzureDevOpsServerUrl("contoso")).toBe("https://dev.azure.com/contoso");
+    });
+
+    it("normalizes an Azure DevOps Server collection URL", () => {
+      expect(getAzureDevOpsServerUrl("contoso", "https://ado.contoso.com/tfs/DefaultCollection/")).toBe("https://ado.contoso.com/tfs/DefaultCollection");
+    });
+
+    it("removes query string and hash from a custom server URL", () => {
+      expect(getAzureDevOpsServerUrl("contoso", "https://ado.contoso.com/tfs/DefaultCollection?x=1#frag")).toBe("https://ado.contoso.com/tfs/DefaultCollection");
+    });
+
+    it("rejects invalid custom server URLs", () => {
+      expect(() => getAzureDevOpsServerUrl("contoso", "not-a-url")).toThrow("Invalid Azure DevOps Server URL");
+    });
+
+    it("requires HTTPS for custom server URLs", () => {
+      expect(() => getAzureDevOpsServerUrl("contoso", "http://ado.contoso.com/tfs/DefaultCollection")).toThrow("Only HTTPS URLs are supported");
+    });
+  });
+
+  describe("getAzureDevOpsSearchApiUrl", () => {
+    it("uses the hosted search service for Azure DevOps Services URLs", () => {
+      expect(getAzureDevOpsSearchApiUrl("https://dev.azure.com/contoso", "codesearchresults")).toBe("https://almsearch.dev.azure.com/contoso/_apis/search/codesearchresults?api-version=7.2-preview.1");
+    });
+
+    it("uses the configured collection URL for Azure DevOps Server URLs", () => {
+      expect(getAzureDevOpsSearchApiUrl("https://ado.contoso.com/tfs/DefaultCollection", "codesearchresults")).toBe(
+        "https://ado.contoso.com/tfs/DefaultCollection/_apis/search/codesearchresults?api-version=7.2-preview.1"
+      );
     });
   });
 

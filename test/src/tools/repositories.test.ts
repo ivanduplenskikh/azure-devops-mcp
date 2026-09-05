@@ -98,6 +98,7 @@ describe("repos tools", () => {
     };
 
     connectionProvider = jest.fn().mockResolvedValue({
+      serverUrl: "https://dev.azure.com/test-org",
       getGitApi: jest.fn().mockResolvedValue(mockGitApi),
     });
 

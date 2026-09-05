@@ -100,6 +100,27 @@ Then add `"--authentication", "pat"` to the server arguments.
 > [!IMPORTANT]
 > Do not commit tokens to an MCP configuration file. Set them outside the file or use a secrets manager.
 
+### Azure DevOps Server / On-Premises
+
+For Azure DevOps Server, add `--server-url` with the full HTTPS collection URL. The positional organization value is still required by the CLI; for on-premises deployments, use a recognizable collection name such as `DefaultCollection`.
+
+```json
+{
+  "servers": {
+    "ado-server": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@azure-devops/mcp", "DefaultCollection", "--server-url", "https://ado.contoso.com/tfs/DefaultCollection", "--authentication", "pat"],
+      "env": {
+        "PERSONAL_ACCESS_TOKEN": "${env:PERSONAL_ACCESS_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+`--server-url` must use HTTPS. With `--authentication pat`, the server rewrites PAT-backed requests only for Azure DevOps Services hosts and the configured Azure DevOps Server origin.
+
 ## Visual Studio Code
 
 1. Create `.vscode/mcp.json` in your project.

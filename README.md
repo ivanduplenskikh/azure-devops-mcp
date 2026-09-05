@@ -133,6 +133,27 @@ For better tool selection, add `.github/copilot-instructions.md` to your project
 This project uses Azure DevOps. Always check whether the Azure DevOps MCP server has a tool relevant to the user's request.
 ```
 
+#### Azure DevOps Server / On-Premises
+
+For Azure DevOps Server, pass the full collection URL with `--server-url`. Use a Personal Access Token unless your deployment supports another bearer token flow.
+
+```json
+{
+  "servers": {
+    "ado-server": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@azure-devops/mcp", "DefaultCollection", "--server-url", "https://ado.contoso.com/tfs/DefaultCollection", "--authentication", "pat"],
+      "env": {
+        "PERSONAL_ACCESS_TOKEN": "${env:PERSONAL_ACCESS_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+The `--server-url` value must be an HTTPS Azure DevOps Server collection URL, for example `https://ado.contoso.com/tfs/DefaultCollection`.
+
 ## Using Domains (Local Server)
 
 The local server includes many tools. Domains let you load only the tool groups you need, which keeps the tool list manageable and helps clients with tool limits. Available domains are `core`, `work`, `work-items`, `search`, `test-plans`, `repositories`, `wiki`, `pipelines`, and `advanced-security`.

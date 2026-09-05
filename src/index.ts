@@ -14,7 +14,7 @@ import { getOrgTenant } from "./org-tenants.js";
 //import { configurePrompts } from "./prompts.js";
 import { configureAllTools } from "./tools.js";
 import { UserAgentComposer } from "./useragent.js";
-import { getCliArgs } from "./utils.js";
+import { getAzureDevOpsServerUrl, getCliArgs } from "./utils.js";
 import { packageVersion } from "./version.js";
 import { DomainsManager } from "./shared/domains.js";
 
@@ -55,11 +55,16 @@ const argv = yargs(getCliArgs())
     describe: "Azure tenant ID (optional, applied when using 'interactive' and 'azcli' type of authentication)",
     type: "string",
   })
+  .option("server-url", {
+    describe: "Azure DevOps Server collection URL for on-premises deployments, for example 'https://ado.contoso.com/tfs/DefaultCollection'",
+    type: "string",
+  })
   .help()
   .parseSync();
 
 export const orgName = argv.organization as string;
-const orgUrl = "https://dev.azure.com/" + orgName;
+const orgUrl = getAzureDevOpsServerUrl(orgName, argv.serverUrl);
+const isHostedAzureDevOps = !argv.serverUrl;
 
 const domainsManager = new DomainsManager(argv.domains);
 export const enabledDomains = domainsManager.getEnabledDomains();
@@ -105,12 +110,12 @@ async function main() {
   server.server.oninitialized = () => {
     userAgentComposer.appendMcpClientInfo(server.server.getClientVersion());
   };
-  const tenantId = argv.tenant ?? (await getOrgTenant(orgName));
+  const tenantId = argv.tenant ?? (isHostedAzureDevOps ? await getOrgTenant(orgName) : undefined);
   const authenticator = createAuthenticator(argv.authentication, tenantId);
 
   if (argv.authentication === "pat") {
     const basicValue = await authenticator();
-    installPatFetchInterceptor(basicValue);
+    installPatFetchInterceptor(basicValue, [orgUrl]);
     logger.debug("PAT mode: global fetch interceptor installed to rewrite Bearer -> Basic auth headers");
   }
 

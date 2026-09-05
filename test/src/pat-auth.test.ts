@@ -26,6 +26,14 @@ jest.mock("@azure/msal-node", () => ({
   PublicClientApplication: jest.fn(),
 }));
 
+jest.mock(
+  "@azure/msal-node-extensions",
+  () => ({
+    NativeBrokerPlugin: jest.fn(),
+  }),
+  { virtual: true }
+);
+
 jest.mock("open", () => jest.fn());
 
 import { createAuthenticator, installPatFetchInterceptor } from "../../src/auth";
@@ -64,6 +72,28 @@ describe("PAT authentication", () => {
         expect(new Headers(rewrittenInit?.headers).get("Authorization")).toBe(`Basic ${basicValue}`);
       }
     );
+
+    it("rewrites this PAT for the configured Azure DevOps Server origin", async () => {
+      const fetchMock = jest.fn<typeof fetch>().mockResolvedValue(new Response());
+      globalThis.fetch = fetchMock;
+      installPatFetchInterceptor(basicValue, ["https://ado.contoso.com/tfs/DefaultCollection"]);
+
+      await fetch("https://ado.contoso.com/tfs/DefaultCollection/_apis/projects", { headers: { Authorization: `Bearer ${basicValue}` } });
+
+      const rewrittenInit = fetchMock.mock.calls[0][1];
+      expect(new Headers(rewrittenInit?.headers).get("Authorization")).toBe(`Basic ${basicValue}`);
+    });
+
+    it("does not trust a sibling host for an Azure DevOps Server origin", async () => {
+      const fetchMock = jest.fn<typeof fetch>().mockResolvedValue(new Response());
+      globalThis.fetch = fetchMock;
+      installPatFetchInterceptor(basicValue, ["https://ado.contoso.com/tfs/DefaultCollection"]);
+
+      await expect(fetch("https://evil.contoso.com/tfs/DefaultCollection/_apis/projects", { headers: { Authorization: `Bearer ${basicValue}` } })).rejects.toThrow(
+        "Refusing to send a Personal Access Token to untrusted destination"
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
 
     it.each([
       "https://attacker.example/path",

@@ -19,6 +19,33 @@ export function getCliArgs(argv: string[] = process.argv): string[] {
   return argv.slice(2);
 }
 
+export function getAzureDevOpsServerUrl(organization: string, serverUrl?: string): string {
+  if (!serverUrl) {
+    return `https://dev.azure.com/${organization}`;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(serverUrl);
+  } catch {
+    throw new Error(`Invalid Azure DevOps Server URL '${serverUrl}'. Provide the full collection URL, for example 'https://ado.contoso.com/tfs/DefaultCollection'.`);
+  }
+
+  if (parsedUrl.protocol !== "https:") {
+    throw new Error(`Invalid Azure DevOps Server URL '${serverUrl}'. Only HTTPS URLs are supported.`);
+  }
+
+  parsedUrl.hash = "";
+  parsedUrl.search = "";
+  return parsedUrl.toString().replace(/\/$/, "");
+}
+
+export function getAzureDevOpsSearchApiUrl(serverUrl: string, endpoint: string): string {
+  const hostedOrg = getOrgFromUrl(serverUrl);
+  const baseUrl = hostedOrg ? `https://almsearch.dev.azure.com/${hostedOrg}` : serverUrl.replace(/\/$/, "");
+  return `${baseUrl}/_apis/search/${endpoint}?api-version=${apiVersion}`;
+}
+
 export function createEnumMapping<T extends Record<string, string | number>>(enumObject: T): Record<string, T[keyof T]> {
   const mapping: Record<string, T[keyof T]> = {};
   for (const [key, value] of Object.entries(enumObject)) {
